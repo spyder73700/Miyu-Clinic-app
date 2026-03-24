@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Miyu Pharmacy ERP V4</title>
+<meta charset="UTF-8">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI',sans-serif;
+    background:radial-gradient(circle at top left,#111,#000);
+    color:white;
+}
+
+.sidebar{
+    width:250px;
+    height:100vh;
+    position:fixed;
+    background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(10px);
+    padding:20px;
+}
+.sidebar h2{color:#00ffc3;}
+.sidebar button{
+    width:100%;
+    padding:10px;
+    margin:6px 0;
+    background:rgba(255,255,255,0.08);
+    border:none;
+    color:white;
+    cursor:pointer;
+}
+.sidebar button:hover{
+    background:#00ffc3;
+    color:black;
+}
+.content{
+    margin-left:270px;
+    padding:30px;
+}
+.card{
+    background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(12px);
+    padding:20px;
+    margin:10px 0;
+    border-radius:12px;
+}
+input,select{
+    padding:8px;
+    margin:5px;
+    background:#111;
+    color:white;
+    border:1px solid #333;
+}
+button.action{
+    background:#00ffc3;
+    border:none;
+    padding:8px 15px;
+    cursor:pointer;
+}
+.alert-red{color:#ff4d4d;}
+.alert-yellow{color:#ffcc00;}
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+td,th{
+    border-bottom:1px solid #333;
+    padding:8px;
+}
+.deleteBtn{
+background:#ff4d4d;
+border:none;
+padding:6px 12px;
+border-radius:6px;
+color:white;
+cursor:pointer;
+}
+.deleteBtn:hover{
+background:#ff0000;
+}
+.report-table {
+width:100%;
+border-collapse: collapse;
+margin-top:15px;
+}
+
+.report-table th,
+.report-table td{
+padding:10px;
+border-bottom:1px solid rgba(255,255,255,0.1);
+text-align:left;
+}
+
+.glass-card{
+background: rgba(255,255,255,0.08);
+backdrop-filter: blur(15px);
+padding:20px;
+border-radius:15px;
+margin-bottom:20px;
+}
+#loginScreen{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100vh;
+    background:radial-gradient(circle at top left,#111,#000);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+}
+
+.login-box{
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(15px);
+    padding:40px;
+    border-radius:15px;
+    width:300px;
+    text-align:center;
+}
+
+.login-box h2{
+    color:#00ffc3;
+    margin-bottom:20px;
+}
+
+.login-box input{
+    width:90%;
+    margin:8px 0;
+}
+.brand{
+display:flex;
+align-items:center;
+gap:12px;
+}
+
+.logo{
+width:45px;
+height:45px;
+border-radius:10px;
+object-fit:cover;
+}
+.loginLogo{
+width:80px;
+margin-bottom:15px;
+border-radius:12px;
+}
+
+.category-badge{
+display:inline-block;
+padding:4px 10px;
+border-radius:999px;
+background:rgba(0,255,195,0.15);
+border:1px solid rgba(0,255,195,0.35);
+color:#00ffc3;
+font-size:12px;
+margin-left:8px;
+}
+.section-tools{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-bottom:15px;
+}
+button.exportBtn{
+background:#fff;
+color:#111;
+border:none;
+padding:10px 16px;
+border-radius:8px;
+cursor:pointer;
+font-weight:600;
+}
+button.exportBtn:hover{
+opacity:0.9;
+}
+
+</style>
+</head>
+
+<body>
+<div id="loginScreen" style="display:none;">
+    <div class="login-box">
+<img src="logo.png" class="loginLogo">
+        <div class="brand">
+<img src="logo.png" class="logo">
+<h2>Miyu Pharmacy ERP</h2>
+</div>
+        <input id="loginUser" placeholder="Username">
+        <input id="loginPass" type="password" placeholder="Password">
+        <button class="action" onclick="login()">Login</button>
+        <p id="loginError" style="color:#ff4d4d;"></p>
+    </div>
+</div>
+<div class="sidebar">
+<h2>MIYU PHARMACY</h2>
+<button onclick="showSection('dashboard')">Dashboard</button>
+<button onclick="showSection('purchase')">Purchase</button>
+<button onclick="showSection('sales')">Sales</button>
+<button onclick="showSection('inventory')">Inventory</button>
+<button onclick="showSection('financial')">Financial Report</button>
+<button onclick="showSection('supplier')">Supplier Management</button>
+<button onclick="showSection('backup')">Backup</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+<div class="content">
+
+<div id="dashboard">
+<h1>Dashboard</h1>
+<div class="card">
+<h3>Total Revenue: ₹<span id="revenue"></span></h3>
+<h3>Net Profit: ₹<span id="profit"></span></h3>
+</div>
+<canvas id="monthlyChart"></canvas>
+<div class="glass-card">
+<h2>Stock Report</h2>
+
+<table class="report-table">
+<thead>
+<tr>
+<th>Medicine</th>
+<th>Category</th>
+<th>Supplier</th>
+<th>Stock</th>
+<th>Buy Price</th>
+<th>MRP</th>
+<th>Expiry</th>
+</tr>
+</thead>
+<tbody id="stockReportTable"></tbody>
+</table>
+
+</div>
+<div class="glass-card">
+<h2>Financial Report</h2>
+
+<table class="report-table">
+<thead>
+<tr>
+<th>Medicine</th>
+<th>Qty Sold</th>
+<th>Total Revenue</th>
+<th>Total Profit</th>
+</tr>
+</thead>
+<tbody id="financialReportTable"></tbody>
+</table>
+
+</div>
+<div class="glass-card">
+        <h2>Monthly Revenue Analytics</h2>
+        <canvas id="monthlyRevenueChart" height="100"></canvas>
+    </div>
+</div>
+
+<div id="purchase" style="display:none">
+<h1>Purchase Entry</h1>
+<input id="supplierName" placeholder="Supplier Name">
+<input id="medicineName" placeholder="Medicine Name">
+<input id="batchNo" placeholder="Batch No">
+<input id="mfgDate" type="date">
+<input id="expDate" type="date">
+<input id="qty" type="number" placeholder="Quantity">
+<input id="buyPrice" type="number" placeholder="Buy Price">
+<input id="mrp" type="number" placeholder="MRP">
+<button class="action" type="button" onclick="detectMedicineCategory()">Detect Category</button>
+<select id="medicineCategory">
+<option value="">Auto Detect Category</option>
+<option value="Antibiotic">Antibiotic</option>
+<option value="Antifungal">Antifungal</option>
+<option value="Sunscreen">Sunscreen</option>
+<option value="Face Wash">Face Wash</option>
+<option value="Shampoo">Shampoo</option>
+<option value="Anti-allergic">Anti-allergic</option>
+<option value="Moisturizer">Moisturizer</option>
+<option value="Serum">Serum</option>
+<option value="Pain Relief">Pain Relief</option>
+<option value="Vitamin/Supplement">Vitamin/Supplement</option>
+<option value="Other">Other</option>
+</select>
+<div id="categoryStatus" style="margin:8px 5px 12px 5px;color:#9fe9d7;font-size:13px;">Category: Auto detect will run from medicine name.</div>
+<select id="paymentStatus">
+<option value="Paid">Paid</option>
+<option value="Pending">Pending</option>
+</select>
+<button class="action" onclick="addPurchase()">Add Purchase</button>
+<h3>Purchase History</h3>
+<table>
+<thead>
+<tr>
+<th>Supplier</th>
+<th>Medicine</th>
+<th>Batch</th>
+<th>Category</th>
+<th>Qty</th>
+<th>Buy Price</th>
+<th>MRP</th>
+<th>Payment</th>
+<th>Edit</th>
+<th>Delete</th>
+</tr>
+</thead>
+<tbody id="purchaseTable"></tbody>
+</table>
+</div>
+
+<div id="sales" style="display:none">
+<h1>Sales</h1>
+<select id="saleMedicine" onchange="updateSalePreview()"></select>
+
+<input id="saleQty" type="number" placeholder="Quantity" oninput="updateSalePreview()">
+
+<input id="discountPercent" type="number" placeholder="Discount %" oninput="updateSalePreview()">
+
+<div class="card">
+<p>MRP: ₹ <span id="previewMRP">0</span></p>
+<p>Subtotal: ₹ <span id="previewSubtotal">0</span></p>
+<p>Final Amount: ₹ <span id="previewFinal">0</span></p>
+</div>
+
+<button class="action" onclick="addSale()">Sell</button>
+<table>
+<thead>
+<tr><th>Date</th><th>Medicine</th><th>Qty</th><th>Discount</th><th>Final</th><th>Profit</th></tr>
+</thead>
+<tbody id="salesTable"></tbody>
+</table>
+</div>
+
+<div id="inventory" style="display:none">
+<h1>Inventory</h1>
+<div class="section-tools">
+<button class="exportBtn" onclick="exportInventoryToExcel()">Export Inventory to Excel</button>
+</div>
+<div id="inventoryList"></div>
+</div>
+
+<div id="stockreport" style="display:none">
+<h1>Stock Report</h1>
+<div id="stockData"></div>
+</div>
+
+<div id="financial" style="display:none">
+<h1>Financial Report</h1>
+<div id="financialData"></div>
+</div>
+
+<div id="supplier" style="display:none">
+<h1>Supplier Management</h1>
+<div id="supplierData"></div>
+</div>
+
+
+<div id="backup" style="display:none">
+<h1>Backup & Restore</h1>
+<div class="card">
+<h3>Take Backup</h3>
+<div class="section-tools">
+<button class="exportBtn" onclick="exportPurchaseBackupExcel()">Download Purchase Backup</button>
+<button class="exportBtn" onclick="exportSalesBackupExcel()">Download Sales Backup</button>
+<button class="exportBtn" onclick="exportFullBackupJSON()">Download Full Backup</button>
+</div>
+<p style="opacity:0.85;">Purchase backup downloads all inventory/purchase batches. Sales backup downloads all sales records. Full backup downloads both in one JSON file.</p>
+</div>
+<div class="card">
+<h3>Upload / Restore Backup</h3>
+<input type="file" id="backupFile" accept=".json" />
+<button class="action" onclick="importFullBackupJSON()">Upload Backup File</button>
+<p style="opacity:0.85;">Upload the full JSON backup file to restore purchases and sales.</p>
+</div>
+</div>
+
+</div>
+
+<script>
+// Default credentials
+const USERNAME = "dr mitali";
+const PASSWORD = "miyu123";
+let inventory = JSON.parse(localStorage.getItem("inventory_v3")) || [];
+let sales = JSON.parse(localStorage.getItem("sales_v3")) || [];	
+
+inventory = inventory.map(item => ({
+...item,
+purchasedQty: item.purchasedQty ?? item.originalQty ?? item.qty,
+purchaseAmount: item.purchaseAmount ?? ((item.purchasedQty ?? item.originalQty ?? item.qty ?? 0) * (item.buy ?? 0))
+}));
+const salesTable = document.getElementById("salesTable");
+const purchaseTable = document.getElementById("purchaseTable");
+const inventoryList = document.getElementById("inventoryList");
+const supplierData = document.getElementById("supplierData");
+const financialData = document.getElementById("financialData");
+const saleMedicine = document.getElementById("saleMedicine");
+
+const supplierName = document.getElementById("supplierName");
+const medicineName = document.getElementById("medicineName");
+const batchNo = document.getElementById("batchNo");
+const mfgDate = document.getElementById("mfgDate");
+const expDate = document.getElementById("expDate");
+const qty = document.getElementById("qty");
+const buyPrice = document.getElementById("buyPrice");
+const mrp = document.getElementById("mrp");
+const medicineCategory = document.getElementById("medicineCategory");
+const paymentStatus = document.getElementById("paymentStatus");
+
+const saleQty = document.getElementById("saleQty");
+const discountPercent = document.getElementById("discountPercent");
+const categoryStatus = document.getElementById("categoryStatus");
+
+const categoryRules = {
+"Antibiotic": ["amoxicillin","amoxycillin","amox","clavulanate","clav","cef","cefixime","cefpodoxime","cephalexin","cefuroxime","ceftriaxone","azithromycin","azithro","doxycycline","doxy","ciprofloxacin","cipro","ofloxacin","oflox","levofloxacin","levo","linezolid","metronidazole","metro","clindamycin","clinda","amikacin","meropenem","augmentin","taxim","zifi","cv","antibiotic"],
+"Antifungal": ["fluconazole","flucon","itraconazole","itracon","ketoconazole","ketocon","terbinafine","terbina","clotrimazole","clotrim","luliconazole","lulicon","voriconazole","voricon","miconazole","antifungal","fungal"],
+"Sunscreen": ["spf","sunscreen","sun screen","uv","uva","uvb","sun protect","photostable","photoprotection","sunblock","broad spectrum"],
+"Face Wash": ["face wash","facewash","cleanser","acne wash","gel wash","foam wash","syndet","purifying wash","cleansing gel"],
+"Shampoo": ["shampoo","anti dandruff","antidandruff","scalp","hair cleanser","hair wash","ketoconazole shampoo","ciclopirox shampoo","salicylic shampoo","hair fall shampoo"],
+"Anti-allergic": ["cetirizine","cetri","levocetirizine","levocet","montelukast","mont","fexofenadine","fexo","allegra","loratadine","desloratadine","hydroxyzine","anti allergic","antiallergic","antihistamine","allergy"],
+"Moisturizer": ["moistur","moisture","cream","lotion","emollient","hydrating cream","barrier cream","repair cream","body lotion"],
+"Serum": ["serum","vitamin c","vit c","niacinamide","hyaluronic","salicylic","retinol","kojic","alpha arbutin","peptide"],
+"Pain Relief": ["pcm","paracetamol","acetaminophen","aceclofenac","aceclo","diclofenac","diclo","ibuprofen","naproxen","analgesic","pain relief","etoricoxib","ketorolac"],
+"Vitamin/Supplement": ["zinc","vitamin","multivitamin","multivit","calcium","iron","protein","omega","b12","folic acid","supplement","probiotic"],
+"Acne Treatment": ["benzoyl peroxide","adapalene","clindamycin gel","isotretinoin","tretinoin","azelaic","acne gel","anti acne"],
+"Anti-inflammatory/Steroid": ["hydrocortisone","mometasone","clobetasol","betamethasone","deflazacort","prednisolone","steroid","anti inflammatory"]
+};
+
+function normalizeText(value){
+return (value || "")
+.toLowerCase()
+.replace(/\([^)]*\)/g, " ")
+.replace(/[^a-z0-9+ ]/g, " ")
+.replace(/\s+/g, " ")
+.trim();
+}
+
+function tokenizeMedicineName(value){
+let normalized = normalizeText(value);
+let tokens = normalized.split(" ").filter(Boolean);
+let phrases = [normalized];
+for(let i = 0; i < tokens.length - 1; i++){
+phrases.push(tokens[i] + " " + tokens[i+1]);
+}
+return { normalized, tokens, phrases };
+}
+
+function scoreCategoryFromText(text){
+let { normalized, tokens, phrases } = tokenizeMedicineName(text);
+let allTerms = [normalized, ...tokens, ...phrases];
+let scores = {};
+
+Object.entries(categoryRules).forEach(([category, keywords]) => {
+let score = 0;
+keywords.forEach(keyword => {
+let key = normalizeText(keyword);
+if(!key) return;
+if(normalized === key) score += 9;
+else if(phrases.includes(key)) score += 7;
+else if(tokens.includes(key)) score += 5;
+else if(normalized.includes(key)) score += 3;
+});
+if(score > 0) scores[category] = score;
+});
+
+return scores;
+}
+
+function mergeScores(base, extra, weight = 1){
+Object.entries(extra || {}).forEach(([category, score]) => {
+base[category] = (base[category] || 0) + (score * weight);
+});
+return base;
+}
+
+function pickBestCategory(scores){
+let bestCategory = "Other";
+let bestScore = 0;
+Object.entries(scores || {}).forEach(([category, score]) => {
+if(score > bestScore){
+bestScore = score;
+bestCategory = category;
+}
+});
+return { category: bestCategory, score: bestScore };
+}
+
+function inferCategory(medicine){
+let scores = scoreCategoryFromText(medicine);
+let best = pickBestCategory(scores);
+return best.score > 0 ? best.category : "Other";
+}
+
+function inferCategoryFromCombinedEvidence(medicine, extraText){
+let scores = scoreCategoryFromText(medicine);
+mergeScores(scores, scoreCategoryFromText(extraText), 0.85);
+let best = pickBestCategory(scores);
+return {
+category: best.score > 0 ? best.category : "Other",
+score: best.score,
+allScores: scores
+};
+}
+
+function getCategoryLabel(item){
+return item.category && item.category.trim() ? item.category : inferCategory(item.name);
+}
+
+async function fetchRxNormEvidence(medicine){
+let query = encodeURIComponent(medicine);
+let urls = [
+`https://rxnav.nlm.nih.gov/REST/approximateTerm.json?term=${query}&maxEntries=3`,
+`https://rxnav.nlm.nih.gov/REST/drugs.json?name=${query}`
+];
+let collectedText = [];
+
+for(let url of urls){
+try{
+let res = await fetch(url);
+if(!res.ok) continue;
+let data = await res.json();
+
+if(data.approximateGroup && Array.isArray(data.approximateGroup.candidate)){
+collectedText.push(...data.approximateGroup.candidate.map(c => c.rxcui || ""));
+}
+if(data.drugGroup && Array.isArray(data.drugGroup.conceptGroup)){
+for(let group of data.drugGroup.conceptGroup){
+if(Array.isArray(group.conceptProperties)){
+collectedText.push(...group.conceptProperties.map(c => c.name || ""));
+}
+}
+}
+} catch(e){}
+}
+
+return collectedText.join(" ");
+}
+
+async function fetchOpenFDAEvidence(medicine){
+let encoded = encodeURIComponent(`openfda.brand_name:"${medicine}" OR openfda.generic_name:"${medicine}"`);
+let url = `https://api.fda.gov/drug/label.json?search=${encoded}&limit=3`;
+try{
+let res = await fetch(url);
+if(!res.ok) return "";
+let data = await res.json();
+if(!Array.isArray(data.results)) return "";
+let parts = [];
+for(let item of data.results){
+parts.push(...(item.openfda?.generic_name || []));
+parts.push(...(item.openfda?.brand_name || []));
+parts.push(...(item.openfda?.substance_name || []));
+parts.push(...(item.pharmacologic_class || []));
+parts.push(...(item.indications_and_usage || []));
+parts.push(...(item.product_type || []));
+}
+return parts.join(" ");
+} catch(e){
+return "";
+}
+}
+
+async function detectMedicineCategory(){
+let medicine = medicineName.value.trim();
+if(!medicine){
+categoryStatus.innerText = "Enter medicine name first.";
+medicineCategory.value = "";
+return;
+}
+
+categoryStatus.innerText = `Checking category for ${medicine}...`;
+let localCategory = inferCategory(medicine);
+let evidenceText = "";
+let sourceUsed = [];
+
+try{
+let rxEvidence = await fetchRxNormEvidence(medicine);
+if(rxEvidence){
+evidenceText += " " + rxEvidence;
+sourceUsed.push("RxNorm");
+}
+} catch(e){}
+
+try{
+let fdaEvidence = await fetchOpenFDAEvidence(medicine);
+if(fdaEvidence){
+evidenceText += " " + fdaEvidence;
+sourceUsed.push("openFDA");
+}
+} catch(e){}
+
+let result = inferCategoryFromCombinedEvidence(medicine, evidenceText);
+let finalCategory = result.category || localCategory;
+medicineCategory.value = finalCategory;
+
+if(sourceUsed.length > 0){
+categoryStatus.innerText = `Detected: ${finalCategory} | Source: ${sourceUsed.join(" + ")} | You can still change it manually.`;
+}else{
+categoryStatus.innerText = `Detected: ${finalCategory} | Source: local keyword rules | You can still change it manually.`;
+}
+}
+
+function sortInventoryByCategory(items){
+return [...items].sort((a,b)=>{
+let catA = getCategoryLabel(a).toLowerCase();
+let catB = getCategoryLabel(b).toLowerCase();
+if(catA !== catB) return catA.localeCompare(catB);
+return (a.name || "").localeCompare(b.name || "");
+});
+}
+
+function exportInventoryToExcel(){
+if(inventory.length === 0){
+alert("No inventory data available to export");
+return;
+}
+
+let grouped = {};
+sortInventoryByCategory(inventory).forEach(item=>{
+let category = getCategoryLabel(item);
+if(!grouped[category]) grouped[category] = [];
+grouped[category].push(item);
+});
+
+let rows = [];
+let merges = [];
+rows.push(["MIYU PHARMACY INVENTORY EXPORT"]);
+merges.push({s:{r:0,c:0}, e:{r:0,c:7}});
+rows.push(["Export Date", new Date().toLocaleString()]);
+rows.push([]);
+
+Object.keys(grouped).forEach(category=>{
+let startRow = rows.length;
+rows.push([category.toUpperCase()]);
+merges.push({s:{r:startRow,c:0}, e:{r:startRow,c:7}});
+rows.push(["Medicine Name","Category","Supplier","Batch","Stock Qty","Buy Price","MRP","Expiry"]);
+
+grouped[category].forEach(item=>{
+rows.push([
+item.name || "",
+category,
+item.supplier || "",
+item.batch || "",
+item.qty || 0,
+item.buy || 0,
+item.mrp || 0,
+item.exp || ""
+]);
+});
+
+rows.push([]);
+});
+
+let ws = XLSX.utils.aoa_to_sheet(rows);
+ws["!merges"] = merges;
+ws["!cols"] = [
+{wch:28},{wch:18},{wch:22},{wch:16},{wch:12},{wch:12},{wch:12},{wch:14}
+];
+
+let wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, ws, "Inventory");
+XLSX.writeFile(wb, "Miyu_Inventory_Grouped.xlsx");
+}
+
+
+function createWorkbookWithSheet(sheetName, rows, colWidths = []){
+let wb = XLSX.utils.book_new();
+let ws = XLSX.utils.aoa_to_sheet(rows);
+if(colWidths.length) ws["!cols"] = colWidths;
+XLSX.utils.book_append_sheet(wb, ws, sheetName);
+return wb;
+}
+
+function exportPurchaseBackupExcel(){
+if(inventory.length === 0){
+alert("No purchase data available to back up");
+return;
+}
+
+let rows = [["MIYU PHARMACY PURCHASE BACKUP"],["Backup Date", new Date().toLocaleString()],["Supplier","Medicine","Category","Batch","Mfg Date","Expiry Date","Quantity","Buy Price","MRP","Payment Status" ]];
+
+sortInventoryByCategory(inventory).forEach(item => {
+rows.push([
+item.supplier || "",
+item.name || "",
+getCategoryLabel(item),
+item.batch || "",
+item.mfg || "",
+item.exp || "",
+item.qty || 0,
+item.buy || 0,
+item.mrp || 0,
+item.payment || "Paid"
+]);
+});
+
+let wb = createWorkbookWithSheet("Purchases", rows, [
+{wch:22},{wch:28},{wch:18},{wch:16},{wch:14},{wch:14},{wch:10},{wch:12},{wch:12},{wch:14}
+]);
+XLSX.writeFile(wb, `Miyu_Purchase_Backup_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+function exportSalesBackupExcel(){
+if(sales.length === 0){
+alert("No sales data available to back up");
+return;
+}
+
+let rows = [["MIYU PHARMACY SALES BACKUP"],["Backup Date", new Date().toLocaleString()],["Date","Medicine","Quantity Sold","Discount %","Final Amount","Profit" ]];
+
+sales.forEach(item => {
+rows.push([
+item.date || "",
+item.name || "",
+item.qty || 0,
+item.discount || 0,
+Number(item.final || 0),
+Number(item.profit || 0)
+]);
+});
+
+let wb = createWorkbookWithSheet("Sales", rows, [
+{wch:16},{wch:28},{wch:14},{wch:12},{wch:14},{wch:14}
+]);
+XLSX.writeFile(wb, `Miyu_Sales_Backup_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+function exportFullBackupJSON(){
+let backup = {
+app: "Miyu Pharmacy ERP",
+version: "V4 Backup",
+backupDate: new Date().toISOString(),
+inventory: inventory,
+sales: sales
+};
+
+let blob = new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"});
+let url = URL.createObjectURL(blob);
+let a = document.createElement("a");
+a.href = url;
+a.download = `Miyu_Full_Backup_${new Date().toISOString().slice(0,10)}.json`;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+}
+
+function importFullBackupJSON(){
+let fileInput = document.getElementById("backupFile");
+let file = fileInput.files[0];
+if(!file){
+alert("Please choose a backup JSON file first");
+return;
+}
+
+let reader = new FileReader();
+reader.onload = function(e){
+try{
+let data = JSON.parse(e.target.result);
+if(!Array.isArray(data.inventory) || !Array.isArray(data.sales)){
+alert("Invalid backup file format");
+return;
+}
+
+if(!confirm("This will replace current purchases and sales data. Continue?")) return;
+
+inventory = data.inventory;
+sales = data.sales;
+saveData();
+fileInput.value = "";
+showSection('backup');
+showSuccess("Backup restored successfully ✅");
+}catch(err){
+alert("Unable to read backup file");
+}
+};
+reader.readAsText(file);
+}
+
+function login(){
+let user = document.getElementById("loginUser").value;
+let pass = document.getElementById("loginPass").value;
+
+if(user === USERNAME && pass === PASSWORD){
+localStorage.setItem("miyu_logged_in","true");
+document.getElementById("loginScreen").style.display="none";
+}else{
+document.getElementById("loginError").innerText="Invalid Username or Password";
+}
+
+}
+function checkLogin(){
+
+const screen = document.getElementById("loginScreen");
+
+if(localStorage.getItem("miyu_logged_in")==="true"){
+screen.style.display="none";
+}else{
+screen.style.display="flex";
+}
+
+}	
+function showSection(id){
+document.querySelectorAll(".content>div").forEach(d=>d.style.display="none");
+document.getElementById(id).style.display="block";
+}
+
+function saveData(){
+localStorage.setItem("inventory_v3",JSON.stringify(inventory));
+localStorage.setItem("sales_v3",JSON.stringify(sales));
+updateAll();
+}
+
+function deleteItem(index){
+
+if(confirm("Are you sure you want to delete this batch?")){
+inventory.splice(index,1);
+saveData();
+showSuccess("Item deleted successfully ❌");
+}
+
+}
+async function addPurchase(){
+
+let category = medicineCategory.value;
+if(!category){
+await detectMedicineCategory();
+category = medicineCategory.value || inferCategory(medicineName.value);
+}
+
+const purchaseQty = parseInt(qty.value) || 0;
+const purchaseBuy = parseFloat(buyPrice.value) || 0;
+
+inventory.push({
+supplier:supplierName.value,
+name:medicineName.value,
+batch:batchNo.value,
+mfg:mfgDate.value,
+exp:expDate.value,
+qty:purchaseQty,
+purchasedQty: purchaseQty,
+buy:purchaseBuy,
+mrp:parseFloat(mrp.value),
+category: category,
+payment: paymentStatus.value,
+purchaseAmount: purchaseQty * purchaseBuy
+});
+
+saveData();
+showSuccess("Purchase added successfully ✅");
+
+// Clear fields after adding
+supplierName.value="";
+medicineName.value="";
+batchNo.value="";
+mfgDate.value="";
+expDate.value="";
+qty.value="";
+buyPrice.value="";
+mrp.value="";
+medicineCategory.value="";
+categoryStatus.innerText="Category: Auto detect will run from medicine name.";
+}
+
+function addSale(){
+
+let name = saleMedicine.value;
+let qty = parseInt(saleQty.value);
+let discount = parseFloat(discountPercent.value) || 0;
+
+if(!name || !qty){
+alert("Please select medicine and quantity");
+return;
+}
+
+let available = inventory
+.filter(i => i.name === name && i.qty > 0 && new Date(i.exp) > new Date())
+.sort((a,b)=> new Date(a.exp) - new Date(b.exp)); // FIFO
+
+if(available.length === 0){
+alert("No stock available or medicine expired");
+return;
+}
+
+let remainingQty = qty;
+let totalFinal = 0;
+let totalProfit = 0;
+
+for(let item of available){
+
+if(remainingQty <= 0) break;
+
+let deduct = Math.min(remainingQty, item.qty);
+item.qty -= deduct;
+
+let total = item.mrp * deduct;
+let discountAmt = total * (discount/100);
+let finalAmt = total - discountAmt;
+let profit = (item.mrp - item.buy) * deduct - discountAmt;
+
+totalFinal += finalAmt;
+totalProfit += profit;
+
+remainingQty -= deduct;
+}
+
+if(remainingQty > 0){
+alert("Not enough stock available");
+return;
+}
+
+sales.push({
+date:new Date().toLocaleDateString(),
+name:name,
+qty:qty,
+discount:discount,
+final:totalFinal,
+profit:totalProfit,
+month:new Date().getMonth()
+});
+
+saveData();
+showSuccess("Sale completed successfully ✅");
+
+saleQty.value="";
+discountPercent.value="";
+}
+function updateAll(){
+
+// Revenue
+let totalRevenue = sales.reduce((a,b)=>a+b.final,0);
+let totalProfit = sales.reduce((a,b)=>a+b.profit,0);
+
+document.getElementById("revenue").innerText = totalRevenue.toFixed(2);
+document.getElementById("profit").innerText = totalProfit.toFixed(2);
+// Sales table
+salesTable.innerHTML="";
+sales.forEach((s,index)=>{
+salesTable.innerHTML+=`
+<tr>
+<td>${s.date}</td>
+<td>${s.name}</td>
+<td>${s.qty}</td>
+<td>${s.discount}%</td>
+<td>${s.final.toFixed(2)}</td>
+<td>${s.profit.toFixed(2)}</td>
+<td><button class="deleteBtn" onclick="deleteSale(${index})">Delete</button></td>
+</tr>`;
+});
+
+purchaseTable.innerHTML="";
+
+inventory.forEach((p,index)=>{
+
+purchaseTable.innerHTML+=`
+<tr>
+<td>${p.supplier}</td>
+<td>${p.name}</td>
+<td>${p.batch}</td>
+<td>${getCategoryLabel(p)}</td>
+<td>${p.qty}</td>
+<td>${p.buy}</td>
+<td>${p.mrp}</td>
+<td>${p.payment || "Paid"}</td>
+<td>
+<button class="action" onclick="editPurchase(${index})">Edit</button>
+</td>
+<td>
+<button class="deleteBtn" onclick="deletePurchase(${index})">Delete</button>
+</td>
+</tr>
+`;
+
+});
+let stockTable = document.getElementById("stockReportTable");
+stockTable.innerHTML = "";
+
+sortInventoryByCategory(inventory).forEach(item=>{
+stockTable.innerHTML += `
+<tr>
+<td>${item.name}</td>
+<td>${getCategoryLabel(item)}</td>
+<td>${item.supplier}</td>
+<td>${item.qty}</td>
+<td>₹${item.buy}</td>
+<td>₹${item.mrp}</td>
+<td>${item.exp}</td>
+</tr>
+`;
+});
+let financialTable = document.getElementById("financialReportTable");
+financialTable.innerHTML = "";
+
+let summary = {};
+
+sales.forEach(s=>{
+if(!summary[s.name]){
+summary[s.name]={qty:0,revenue:0,profit:0};
+}
+summary[s.name].qty += s.qty;
+summary[s.name].revenue += s.final;
+summary[s.name].profit += s.profit;
+});
+
+for(let med in summary){
+financialTable.innerHTML += `
+<tr>
+<td>${med}</td>
+<td>${summary[med].qty}</td>
+<td>₹${summary[med].revenue.toFixed(2)}</td>
+<td>₹${summary[med].profit.toFixed(2)}</td>
+</tr>
+`;
+}
+// Inventory
+inventoryList.innerHTML="";
+sortInventoryByCategory(inventory).forEach((i)=>{
+
+let today=new Date();
+let exp=new Date(i.exp);
+let diff=(exp-today)/(1000*60*60*24);
+
+let alertClass="";
+if(i.qty<=2) alertClass="alert-red";
+else if(i.qty<=10) alertClass="alert-yellow";
+
+inventoryList.innerHTML+=`
+<div class="card ${alertClass}">
+<b>${i.name}</b><span class="category-badge">${getCategoryLabel(i)}</span> | Batch:${i.batch} | Qty:${i.qty} | Exp:${i.exp}
+<br><br>
+<button class="deleteBtn" onclick="deleteItem(inventory.indexOf(i))">Delete</button>
+</div>`;
+});
+
+// Supplier report
+let supplierMap={};
+inventory.forEach((i,index)=>{
+if(!supplierMap[i.supplier]){
+supplierMap[i.supplier]={paid:0,pending:0};
+}
+
+let supplierAmount = Number(
+    i.purchaseAmount ?? ((i.purchasedQty ?? i.originalQty ?? i.qty ?? 0) * (i.buy ?? 0))
+);
+
+if(i.payment === "Pending"){
+supplierMap[i.supplier].pending += supplierAmount;
+}else{
+supplierMap[i.supplier].paid += supplierAmount;
+}
+});
+supplierData.innerHTML="";
+for(let s in supplierMap){
+supplierData.innerHTML+=`
+<div class="card">
+<b>${s}</b><br>
+Paid: ₹${supplierMap[s].paid}<br>
+Pending: ₹${supplierMap[s].pending}
+</div>`;
+}
+
+// Financial report
+financialData.innerHTML=`
+<div class="card">
+Total Revenue: ₹${totalRevenue.toFixed(2)}<br>
+Net Profit: ₹${totalProfit.toFixed(2)}
+</div>`;
+
+// Medicine dropdown
+saleMedicine.innerHTML="";
+let names=[...new Set(inventory.map(i=>i.name))];
+names.forEach(n=>saleMedicine.innerHTML+=`<option>${n}</option>`);
+}
+
+updateAll();
+checkLogin();
+generateMonthlyRevenueChart();
+
+function deletePurchase(index){
+
+if(confirm("Delete this purchase batch?")){
+
+inventory.splice(index,1);
+saveData();
+showSuccess("Purchase deleted successfully ❌");
+
+}
+
+}
+function deleteSale(index){
+
+if(confirm("Delete this sale record?")){
+
+let sale = sales[index];
+
+// Restore stock back to inventory (important)
+let batches = inventory.filter(i=>i.name===sale.name);
+
+let qtyToRestore = sale.qty;
+
+for(let item of batches){
+item.qty += qtyToRestore;
+break; // restore to first batch
+}
+
+sales.splice(index,1);
+saveData();
+showSuccess("Sale deleted & stock restored ✅");
+
+}
+}
+function updateSalePreview(){
+
+let name = saleMedicine.value;
+let qty = parseInt(saleQty.value) || 0;
+let discount = parseFloat(discountPercent.value) || 0;
+
+let item = inventory.find(i => i.name === name && i.qty > 0);
+
+if(!item){
+previewMRP.innerText = 0;
+previewSubtotal.innerText = 0;
+previewFinal.innerText = 0;
+return;
+}
+
+let mrp = item.mrp;
+let subtotal = mrp * qty;
+let discountAmt = subtotal * (discount/100);
+let finalAmt = subtotal - discountAmt;
+
+previewMRP.innerText = mrp.toFixed(2);
+previewSubtotal.innerText = subtotal.toFixed(2);
+previewFinal.innerText = finalAmt.toFixed(2);
+
+}
+function generateMonthlyRevenueChart(){
+
+let monthlyData = {};
+
+// If no sales, show empty graph safely
+if(sales.length === 0){
+monthlyData["No Sales"] = 0;
+}
+
+sales.forEach(sale => {
+
+let saleDate = new Date(sale.date || new Date());
+let monthYear = saleDate.getFullYear() + "-" + (saleDate.getMonth()+1);
+
+if(!monthlyData[monthYear]){
+monthlyData[monthYear] = 0;
+}
+
+monthlyData[monthYear] += sale.final;
+
+});
+
+let labels = Object.keys(monthlyData);
+let data = Object.values(monthlyData);
+
+if(window.monthlyChart && typeof window.monthlyChart.destroy === "function"){
+window.monthlyChart.destroy();
+}
+
+let ctx = document.getElementById("monthlyRevenueChart");
+
+if(!ctx) return; // safety
+
+window.monthlyChart = new Chart(ctx,{
+type:'bar',
+data:{
+labels:labels,
+datasets:[{
+label:'Monthly Revenue (₹)',
+data:data
+}]
+},
+options:{
+responsive:true,
+scales:{
+y:{
+beginAtZero:true
+}
+}
+}
+});
+
+}
+function logout(){
+    localStorage.removeItem("miyu_logged_in");
+    location.reload();
+}
+function editPurchase(index){
+
+let item = inventory[index];
+
+supplierName.value = item.supplier;
+medicineName.value = item.name;
+batchNo.value = item.batch;
+mfgDate.value = item.mfg;
+expDate.value = item.exp;
+qty.value = item.purchasedQty || item.originalQty || item.qty;
+buyPrice.value = item.buy;
+mrp.value = item.mrp;
+medicineCategory.value = getCategoryLabel(item);
+paymentStatus.value = item.payment || "Paid";
+
+// Remove old entry (will re-save after edit)
+inventory.splice(index,1);
+
+saveData();
+showSection('purchase');
+
+showSuccess("Edit the purchase and click Add Purchase to update ✏️. Supplier amount will stay based on purchase quantity, not sold quantity.");
+}
+function showSuccess(msg){
+alert(msg);
+}
+</script>
+
+</body>
+</html>
